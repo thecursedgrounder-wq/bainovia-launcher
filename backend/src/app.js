@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js';
 import saveRoutes from './routes/saves.js';
 import leaderboardRoutes from './routes/leaderboard.js';
 import gameRoutes from './routes/games.js';
+import { db } from './db/database.js';
 
 export async function buildApp(opts = {}) {
   const app = Fastify({
@@ -47,7 +48,15 @@ export async function buildApp(opts = {}) {
     await api.register(gameRoutes, { prefix: '/games' });
   }, { prefix: '/api' });
 
-  app.get('/api/health', async () => ({ status: 'ok', service: 'bainovia-companion' }));
+  app.get('/api/health', async (request, reply) => {
+    try {
+      db.prepare('SELECT 1').get();
+      return { status: 'ok', service: 'bainovia-companion' };
+    } catch (err) {
+      request.log.error({ err }, 'Health check failed');
+      return reply.code(503).send({ status: 'error', service: 'bainovia-companion' });
+    }
+  });
 
   return app;
 }
