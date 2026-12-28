@@ -182,8 +182,60 @@ describe('Bainovia Companion API', () => {
 
     const lb = await app.inject({ method: 'GET', url: `${base}/leaderboard` });
     expect(lb.statusCode).toBe(200);
-    expect(lb.json()[0].id).toBe(saveId);
-    expect(lb.json()[0].heroName).toBe('Greyvein');
+    expect(lb.json().rows[0].id).toBe(saveId);
+    expect(lb.json().rows[0].heroName).toBe('Greyvein');
+    expect(lb.json().total).toBeGreaterThanOrEqual(1);
+  });
+
+  it('serves GET /saves/:id to the owner with saveData and 404s cross-user', async () => {
+    const login = await app.inject({
+      method: 'POST',
+      url: `${base}/auth/login`,
+      payload: { username: 'hero1', password: 'Password1' },
+    });
+    const cookie = sessionCookie(login);
+
+    const reg2 = await app.inject({
+      method: 'POST',
+      url: `${base}/auth/register`,
+      payload: { username: 'hero3', email: 'hero3@bainovia.test', password: 'Password1' },
+    });
+    const cookie2 = sessionCookie(reg2);
+
+    const saves = await app.inject({ method: 'GET', url: `${base}/saves`, headers: { cookie } });
+    const save = saves.json()[0];
+    expect(save).toBeTruthy();
+
+    const own = await app.inject({ method: 'GET', url: `${base}/saves/${save.id}`, headers: { cookie } });
+    expect(own.statusCode).toBe(200);
+    expect(own.json().heroName).toBe(save.heroName);
+    expect(own.json().saveData).toBe('{"level":12}');
+
+    const other = await app.inject({ method: 'GET', url: `${base}/saves/${save.id}`, headers: { cookie: cookie2 } });
+    expect(other.statusCode).toBe(404);
+
+    const anon = await app.inject({ method: 'GET', url: `${base}/saves/${save.id}` });
+    expect(anon.statusCode).toBe(401);
+  });
+
+  it('filters and paginates the leaderboard', async () => {
+    const all = await app.inject({ method: 'GET', url: `${base}/leaderboard?limit=1` });
+    expect(all.statusCode).toBe(200);
+    const body = all.json();
+    expect(body.rows.length).toBe(1);
+    expect(body.limit).toBe(1);
+    expect(body.total).toBeGreaterThanOrEqual(1);
+
+    const byClass = await app.inject({ method: 'GET', url: `${base}/leaderboard?class=Werebear` });
+    expect(byClass.statusCode).toBe(200);
+    expect(byClass.json().rows.every((r) => r.heroClass === 'Werebear')).toBe(true);
+
+    const byQuery = await app.inject({ method: 'GET', url: `${base}/leaderboard?q=Greyvein` });
+    expect(byQuery.statusCode).toBe(200);
+    expect(byQuery.json().rows.some((r) => r.heroName === 'Greyvein')).toBe(true);
+
+    const noMatch = await app.inject({ method: 'GET', url: `${base}/leaderboard?q=zzz-no-such-hero` });
+    expect(noMatch.json().total).toBe(0);
   });
 
   it('prevents cross-user save deletion (IDOR) and allows owner deletion', async () => {

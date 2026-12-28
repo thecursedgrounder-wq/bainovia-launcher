@@ -65,6 +65,29 @@ export default async function saveRoutes(fastify, opts) {
     return reply.code(201).send({ id: Number(info.lastInsertRowid), heroName, heroLevel, heroScore });
   });
 
+  // Get one of MY saves including full saveData (ownership enforced)
+  fastify.get('/:id', {
+    preHandler: fastify.authenticate,
+  }, async (request, reply) => {
+    const id = Number(request.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return reply.code(400).send({ error: 'Invalid id' });
+    }
+    const row = db
+      .prepare(`
+        SELECT id, hero_name AS heroName, hero_level AS heroLevel, hero_score AS heroScore,
+               hero_class AS heroClass, save_data AS saveData, created_at AS createdAt,
+               updated_at AS updatedAt
+        FROM saves
+        WHERE id = ? AND user_id = ?
+      `)
+      .get(id, request.user.id);
+    if (!row) {
+      return reply.code(404).send({ error: 'Save not found' });
+    }
+    return reply.send(row);
+  });
+
   // Delete one of MY saves (ownership enforced)
   fastify.delete('/:id', {
     preHandler: fastify.authenticate,

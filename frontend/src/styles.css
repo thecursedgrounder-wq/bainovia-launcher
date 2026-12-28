@@ -557,6 +557,42 @@ hr {
   margin-bottom: 6px;
 }
 
+.save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  list-style: none;
+  margin-left: -18px;
+  padding-left: 18px;
+}
+
+.save-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.lb-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.lb-controls input,
+.lb-controls select {
+  width: auto;
+  min-width: 200px;
+  margin-top: 0;
+}
+
+.lb-me td {
+  background: color-mix(in srgb, var(--accent, #6f8cff) 14%, transparent);
+}
+
 .meta-bar {
   display: flex;
   flex-wrap: wrap;

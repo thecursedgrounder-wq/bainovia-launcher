@@ -1,28 +1,25 @@
-import { apiUrl } from '../launcherApi.js';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { apiFetch } from '../api.js';
 
 export default function Login({ onLogin }) {
   const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    const res = await fetch(apiUrl('/api/auth/login'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(form),
-    });
-    if (res.ok) {
-      const user = await res.json();
+    setBusy(true);
+    try {
+      const user = await apiFetch('/api/auth/login', { method: 'POST', body: form });
       onLogin(user);
       navigate('/dashboard');
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || 'Login failed');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -32,12 +29,12 @@ export default function Login({ onLogin }) {
       {error && <p className="error">{error}</p>}
       <form onSubmit={onSubmit}>
         <label>Username
-          <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="username" />
+          <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="username" required />
         </label>
         <label>Password
-          <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="current-password" />
+          <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="current-password" required />
         </label>
-        <button type="submit">Log in</button>
+        <button type="submit" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       </form>
       <p className="muted">No account? <Link to="/register">Register</Link></p>
     </div>

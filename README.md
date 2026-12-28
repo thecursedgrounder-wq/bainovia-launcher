@@ -73,6 +73,22 @@ Or with Docker:
 docker-compose up --build
 ```
 
+### Environment variables (`.env`)
+
+Copy `.env.example` → `.env` and fill in real values (never commit `.env`):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` / `HOST` | `3000` / `0.0.0.0` | API listen address |
+| `SESSION_SECRET` | — | **Required in production** (32+ chars). Signs session cookies. |
+| `NODE_ENV` | `development` | `production` enables secure cookies, strict CORS, helmet CSP |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
+| `SESSION_TTL_MS` | `604800000` (7d) | Session lifetime |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_MS` | `100` / `60000` | Global API rate limit |
+| `COOKIE_SECURE` | `true` in prod | Force `Secure` flag on session cookie |
+| `DB_PATH` | `backend/data/bainovia.db` | SQLite database location |
+| `GAMES_CATALOG_PATH` | `catalog/games.json` | Game manifest override |
+
 ## Building the Rust Desktop Launcher (Windows)
 
 ### 1. Install Prerequisites (one-time)
@@ -109,9 +125,10 @@ npm run tauri:build   # Release executable + Windows installer (src-tauri/target
 | POST | `/api/auth/logout` | Yes | Log out / clear session |
 | GET | `/api/auth/me` | Yes | Current user info |
 | GET | `/api/saves` | Yes | List my cloud saves |
+| GET | `/api/saves/:id` | Yes | Get one of my saves (incl. `saveData`) |
 | POST | `/api/saves` | Yes | Upload / update primary cloud save |
 | DELETE | `/api/saves/:id` | Yes | Delete one of my saves |
-| GET | `/api/leaderboard` | No | Global leaderboard |
+| GET | `/api/leaderboard` | No | Global leaderboard (`?class=`, `?q=`, `?limit=`, `?offset=`) |
 
 ## Security Highlights
 
@@ -120,3 +137,4 @@ npm run tauri:build   # Release executable + Windows installer (src-tauri/target
 - Optional SHA-256 verification runs during streaming download before extracting; mismatches delete the temp file immediately.
 - Fastify CORS allows Tauri v2 origins (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`).
 - Session cookies remain `httpOnly`, `SameSite=Lax`, with bcrypt hashing, Zod validation, and parameterized SQLite queries.
+- Persistence uses Node 24's built-in `node:sqlite` (`DatabaseSync`) — zero native dependencies.

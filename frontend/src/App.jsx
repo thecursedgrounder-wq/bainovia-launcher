@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  apiUrl,
   getLauncherSnapshot,
   isTauri,
   onDownloadProgress,
@@ -9,6 +8,7 @@ import {
   refreshCatalog,
   setCompanionApiBase,
 } from './launcherApi.js';
+import { apiFetch } from './api.js';
 import Library from './pages/Library.jsx';
 import Settings from './pages/Settings.jsx';
 import Login from './pages/Login.jsx';
@@ -48,8 +48,7 @@ export default function App() {
         setLoading(false);
       }
 
-      fetch(apiUrl('/api/auth/me'), { credentials: 'include' })
-        .then((res) => (res.ok ? res.json() : null))
+      apiFetch('/api/auth/me')
         .then((data) => setUser(data))
         .catch(() => setUser(null));
 
@@ -69,7 +68,7 @@ export default function App() {
   }, [loadSnapshot]);
 
   const logout = async () => {
-    await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' }).catch(() => {});
+    await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setUser(null);
     navigate('/');
   };
@@ -152,7 +151,7 @@ export default function App() {
             path="/dashboard"
             element={user ? <Dashboard user={user} /> : <Navigate to="/login" />}
           />
-          <Route path="/leaderboard" element={<Leaderboard />} />
+          <Route path="/leaderboard" element={<Leaderboard user={user} />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
