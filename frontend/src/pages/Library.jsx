@@ -217,7 +217,13 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
                 onClick={() => setSelectedSlug(g.slug)}
                 style={{ '--accent': g.accentColor || '#6f8cff' }}
               >
-                <div className="shelf-avatar">{g.title.slice(0, 1).toUpperCase()}</div>
+                <div className="shelf-avatar" style={{ background: g.coverUrl ? '#0f1320' : undefined }}>
+                  {g.coverUrl ? (
+                    <img src={g.coverUrl} alt="" loading="lazy" />
+                  ) : (
+                    g.title.slice(0, 1).toUpperCase()
+                  )}
+                </div>
                 <div className="shelf-meta">
                   <div className="shelf-title">{g.title}</div>
                   <div className="shelf-sub">
@@ -255,7 +261,9 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
         <div
           className="hero-banner"
           style={{
-            background: game.bannerGradient || 'linear-gradient(135deg, #1b2447, #111625)',
+            background: game.coverUrl
+              ? `linear-gradient(rgba(8, 12, 24, 0.62), rgba(8, 12, 24, 0.78)), url(${game.coverUrl}) center / cover no-repeat, ${game.bannerGradient || 'linear-gradient(135deg, #1b2447, #111625)'}`
+              : game.bannerGradient || 'linear-gradient(135deg, #1b2447, #111625)',
             '--accent': game.accentColor || '#6f8cff',
           }}
         >
