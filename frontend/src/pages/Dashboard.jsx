@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { apiUrl } from '../launcherApi.js';
 
 export default function Dashboard({ user }) {
   const [saves, setSaves] = useState(null);
@@ -6,14 +7,18 @@ export default function Dashboard({ user }) {
   const [msg, setMsg] = useState('');
 
   const loadSaves = async () => {
-    const res = await fetch('/api/saves', { credentials: 'include' });
+    const res = await fetch(apiUrl('/api/saves'), { credentials: 'include' });
     if (res.ok) setSaves(await res.json());
   };
+
+  useEffect(() => {
+    loadSaves().catch(() => {});
+  }, []);
 
   const onSubmit = async (e) => {
     e.preventDefault();
     setMsg('');
-    const res = await fetch('/api/saves', {
+    const res = await fetch(apiUrl('/api/saves'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -36,11 +41,11 @@ export default function Dashboard({ user }) {
   };
 
   return (
-    <div className="card">
+    <div className="panel narrow-panel">
       <h1>Welcome, {user.username}</h1>
-      <p className="muted">Your hero progression lives here.</p>
+      <p className="muted">Sync your hero progression with the Bainovia Companion cloud.</p>
 
-      <button onClick={loadSaves}>Load my saves</button>
+      <button className="btn-secondary" onClick={loadSaves}>Refresh my saves</button>
 
       {saves && saves.length > 0 && (
         <ul className="save-list">
@@ -51,6 +56,7 @@ export default function Dashboard({ user }) {
           ))}
         </ul>
       )}
+      {saves && saves.length === 0 && <p className="muted small">No cloud saves uploaded yet.</p>}
 
       <hr />
       <form onSubmit={onSubmit} className="save-form">

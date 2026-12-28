@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "launcher": {
+    "name": "Bainovia Launcher",
+    "publisher": "Bainovia Studio",
+    "minLauncherVersion": "0.1.0",
+    "updatedAt": "2026-12-28T05:00:00Z"
+  },
+  "games": [
+    {
+      "slug": "bainovia",
+      "title": "Bainovia",
+      "subtitle": "Werebear Action-RPG",
+      "tagline": "Unleash the rune-forged beast across shattered northern wilds.",
+      "description": "A third-person werebear action-RPG built in Unity featuring visceral shape-shifting combat, rune magic, faction allegiances, and relentless mythical foes.",
+      "status": "alpha",
+      "genre": "Action RPG",
+      "tags": ["Action-RPG", "Werebear", "Unity", "Dark Fantasy"],
+      "developer": "Bainovia Studio",
+      "accentColor": "#6f8cff",
+      "bannerGradient": "linear-gradient(135deg, #1b2447 0%, #2a1d44 55%, #111625 100%)",
+      "coverUrl": null,
+      "repositoryUrl": "https://github.com/thecursedgrounder-wq/bainovia",
+      "latestVersion": "0.1.0-alpha",
+      "releaseDate": null,
+      "releaseNotes": "Initial launcher entry. Publish a zipped Windows/Linux build as a GitHub Release on thecursedgrounder-wq/bainovia and fill in downloadUrl + sha256 to enable one-click installs. Note: Unity writes saves to <CompanyName>/<ProductName>/Saves/slot1.sav under persistentDataPath — update savePaths below to match your exact Unity Player Settings.",
+      "platforms": {
+        "windows": {
+          "executable": "Bainovia.exe",
+          "downloadUrl": null,
+          "sha256": null,
+          "sizeBytes": null,
+          "archiveType": "zip",
+          "launchArgs": []
+        },
+        "linux": {
+          "executable": "Bainovia.x86_64",
+          "downloadUrl": null,
+          "sha256": null,
+          "sizeBytes": null,
+          "archiveType": "zip",
+          "launchArgs": []
+        },
+        "macos": {
+          "executable": "Bainovia.app/Contents/MacOS/Bainovia",
+          "downloadUrl": null,
+          "sha256": null,
+          "sizeBytes": null,
+          "archiveType": "zip",
+          "launchArgs": []
+        }
+      },
+      "savePaths": {
+        "windows": [
+          "%USERPROFILE%/AppData/LocalLow/<CompanyName>/<ProductName>/Saves",
+          "%USERPROFILE%/AppData/LocalLow/Bainovia/Saves"
+        ],
+        "linux": [
+          "~/.config/unity3d/<CompanyName>/<ProductName>/Saves",
+          "~/.config/unity3d/Bainovia/Saves"
+        ],
+        "macos": [
+          "~/Library/Application Support/<CompanyName>/<ProductName>/Saves",
+          "~/Library/Application Support/Bainovia/Saves"
+        ]
+      }
+    },
+    {
+      "slug": "bainovia-moba",
+      "title": "Bainovia MOBA",
+      "subtitle": "Competitive MOBA · Title TBA",
+      "tagline": "Fast, tactical team battles coming to the Bainovia Launcher.",
+      "description": "Reserved catalog slot for the upcoming MOBA title. When the first playable build is ready, attach a downloadUrl and SHA-256 checksum (or link a local build directly in the launcher) — plus optional launch flags for server region and matchmaking.",
+      "status": "coming_soon",
+      "genre": "MOBA",
+      "tags": ["MOBA", "Multiplayer", "Competitive", "Coming Soon"],
+      "developer": "Bainovia Studio",
+      "accentColor": "#38c994",
+      "bannerGradient": "linear-gradient(135deg, #102b2a 0%, #16243e 55%, #0f1320 100%)",
+      "coverUrl": null,
+      "repositoryUrl": null,
+      "latestVersion": "0.0.0",
+      "releaseDate": null,
+      "releaseNotes": "In planning. Add release URL, SHA-256 hash, and executable path in catalog/games.json when playtests begin.",
+      "platforms": {
+        "windows": {
+          "executable": "",
+          "downloadUrl": null,
+          "sha256": null,
+          "sizeBytes": null,
+          "archiveType": "zip",
+          "launchArgs": []
+        },
+        "linux": {
+          "executable": "",
+          "downloadUrl": null,
+          "sha256": null,
+          "sizeBytes": null,
+          "archiveType": "zip",
+          "launchArgs": []
+        }
+      },
+      "savePaths": {}
+    },
+    {
+      "slug": "upcoming-titles",
+      "title": "More Games Coming",
+      "subtitle": "Future Studio Releases",
+      "tagline": "This launcher is built to grow with every future Bainovia Studio title.",
+      "description": "Add new games of any genre by appending entries to catalog/games.json (served over /api/games or any HTTPS manifest URL) — or click \"+ Add Local Game\" to register any local prototype executable immediately.",
+      "status": "coming_soon",
+      "genre": "Upcoming",
+      "tags": ["Roadmap", "Manifest Driven"],
+      "developer": "Bainovia Studio",
+      "accentColor": "#9d7cf7",
+      "bannerGradient": "linear-gradient(135deg, #251b3d 0%, #192238 60%, #10131e 100%)",
+      "coverUrl": null,
+      "repositoryUrl": null,
+      "latestVersion": "0.0.0",
+      "releaseDate": null,
+      "releaseNotes": "Drop in future titles here with zero Rust or React code changes.",
+      "platforms": {
+        "windows": {
+          "executable": "",
+          "downloadUrl": null,
+          "sha256": null,
+          "sizeBytes": null,
+          "archiveType": "zip",
+          "launchArgs": []
+        },
+        "linux": {
+          "executable": "",
+          "downloadUrl": null,
+          "sha256": null,
+          "sizeBytes": null,
+          "archiveType": "zip",
+          "launchArgs": []
+        }
+      },
+      "savePaths": {}
+    }
+  ]
+}

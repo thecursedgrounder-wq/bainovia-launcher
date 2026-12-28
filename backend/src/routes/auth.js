@@ -25,9 +25,20 @@ function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
 
+const AUTH_RATE_LIMIT = {
+  max: 10,
+  timeWindow: '15 minutes',
+};
+
+function isUniqueConstraintError(err) {
+  return Boolean(err && (err.errcode === 2067 || err.errcode === 1555 || /UNIQUE constraint failed/i.test(String(err.message))));
+}
+
 export default async function authRoutes(fastify, opts) {
   // Register
-  fastify.post('/register', async (request, reply) => {
+  fastify.post('/register', {
+    config: { rateLimit: AUTH_RATE_LIMIT },
+  }, async (request, reply) => {
     const parsed = registerSchema.safeParse(request.body ?? {});
     if (!parsed.success) {
       return reply.code(400).send({ error: 'Validation failed', details: parsed.error.issues });
@@ -36,16 +47,24 @@ export default async function authRoutes(fastify, opts) {
     const normalizedEmail = normalizeEmail(email);
 
     const existing = db
-      .prepare('SELECT id FROM users WHERE username = ? OR email = ?')
+      .prepare('SELECT id FROM users WHERE username = ? COLLATE NOCASE OR email = ? COLLATE NOCASE')
       .get(username, normalizedEmail);
     if (existing) {
       return reply.code(409).send({ error: 'Username or email already in use' });
     }
 
     const passwordHash = await fastify.hashPassword(password);
-    const info = db
-      .prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)')
-      .run(username, normalizedEmail, passwordHash);
+    let info;
+    try {
+      info = db
+        .prepare('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)')
+        .run(username, normalizedEmail, passwordHash);
+    } catch (err) {
+      if (isUniqueConstraintError(err)) {
+        return reply.code(409).send({ error: 'Username or email already in use' });
+      }
+      throw err;
+    }
 
     await fastify.createSession(request, reply, {
       userId: Number(info.lastInsertRowid),
@@ -56,7 +75,9 @@ export default async function authRoutes(fastify, opts) {
   });
 
   // Login
-  fastify.post('/login', async (request, reply) => {
+  fastify.post('/login', {
+    config: { rateLimit: AUTH_RATE_LIMIT },
+  }, async (request, reply) => {
     const parsed = loginSchema.safeParse(request.body ?? {});
     if (!parsed.success) {
       return reply.code(400).send({ error: 'Validation failed', details: parsed.error.issues });
@@ -64,7 +85,7 @@ export default async function authRoutes(fastify, opts) {
     const { username, password } = parsed.data;
 
     const user = db
-      .prepare('SELECT id, username, password_hash FROM users WHERE username = ?')
+      .prepare('SELECT id, username, password_hash FROM users WHERE username = ? COLLATE NOCASE')
       .get(username);
 
     // Always run a bcrypt compare (real or dummy) to normalize timing.

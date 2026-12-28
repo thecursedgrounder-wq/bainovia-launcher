@@ -1,114 +1,122 @@
-# Bainovia Companion
+# Bainovia Launcher & Companion
 
-A full-stack web companion for the **Bainovia** game (a werebear action-RPG). Players sign in, upload their in-game save data, and see their hero's stats and standing on a global leaderboard.
+A **Rust (Tauri v2) multi-game desktop launcher** paired with the **Fastify + React + SQLite** Bainovia Companion platform. Designed for **Bainovia** (a werebear action-RPG) and future Bainovia Studio titles via a single data-driven game catalog manifest (`catalog/games.json`).
 
-Built as a demonstrable full-stack app with security in mind throughout.
+## Architecture
 
-## Tech Stack
-
-| Layer    | Technology                                          |
-| -------- | --------------------------------------------------- |
-| Backend  | Node.js + **Fastify**                               |
-| Frontend | **Vite + React**                                    |
-| Database | **SQLite** (via `better-sqlite3`)                   |
-| Auth     | **Session-based** with bcrypt password hashing + httpOnly cookies |
-| Security | Helmet, rate limiting, input validation (zod), parameterized SQL, secure cookie flags, secrets via `.env` |
-
-## Features
-
-- **Authentication** — register, login, logout with session cookies (httpOnly, `SameSite=Lax`, Secure in production), bcrypt-hashed passwords, constant-time comparison.
-- **Save management** — upload, update, list, and delete the player's save-game JSON.
-- **Leaderboard** — global ranking by hero level / score.
-- **Security hardening** — validated & rate-limited Auth routes are protected; database queries are parameterized (SQL injection safe); security headers set; secrets never committed.
-
-## Security Notes
-
-- Passwords are **never** stored in plaintext — only bcrypt hashes.
-- Session cookies are `httpOnly` (not readable by JS) and `SameSite=Lax`.
-- All SQL uses prepared statements to prevent SQL injection.
-- Secrets live in `.env` (git-ignored). `SESSION_SECRET` must be a strong random value.
-- Zod schemas validate every request body before it reaches a handler.
+| Layer | Technology | Role |
+| --- | --- | --- |
+| Desktop Launcher | **Rust + Tauri v2** (`src-tauri/`) | Game catalog loader, streaming downloader, SHA-256 verification, safe zip extraction, process launching, playtime tracking, local save scanning |
+| Launcher & Web UI | **Vite + React** (`frontend/`) | Library, game details, progress bars, local build linking, custom launch args, Settings, Cloud Saves, Leaderboard |
+| Companion API | **Node.js + Fastify + SQLite** (`backend/`) | Session auth, cloud save sync, global leaderboard, and `/api/games` multi-game catalog endpoint |
+| Game Manifest | **`catalog/games.json`** | Single source of truth for Bainovia and upcoming titles (served via API, remote URL, or bundled into the Rust binary) |
 
 ## Repository Layout
 
-```
+```text
 bainovia-companion/
-  backend/            # Fastify API
+  catalog/
+    games.json          # Multi-game manifest (add future games here!)
+  src-tauri/            # Rust Tauri v2 desktop launcher
+    Cargo.toml
+    tauri.conf.json
+    capabilities/
+    icons/
     src/
-      app.js          # Fastify app composition
-      server.js       # Entry point
-      config/env.js   # Environment config (loads .env)
-      db/
-        database.js   # SQLite connection + schema
-      plugins/        # auth, security, db plugins
-      routes/         # auth.js, saves.js, leaderboard.js
-  frontend/           # Vite + React app
-    src/
-      api.js          # API client (sends credentials)
-      App.jsx
-      pages/          # Login, Register, Dashboard
-  docker-compose.yml  # One-command local startup
+      main.rs           # Entry point
+      lib.rs            # Tauri command registration
+      models.rs         # Shared typed structs
+      state.rs          # Persistent settings & library state
+      catalog.rs        # Manifest URL -> API -> bundled fallback
+      installer.rs      # Streaming download + SHA-256 + safe zip extract
+      process.rs        # Launch, monitor, playtime tracking, stop, open folder
+      commands.rs       # Frontend IPC command handlers
+  backend/              # Fastify API (auth, saves, leaderboard, /api/games)
+  frontend/             # Shared React UI (desktop launcher + web preview)
+  docker-compose.yml    # One-command API + web preview startup
 ```
 
-## Getting Started
+## Adding Future Games
 
-### Prerequisites
+Add a new object to `games[]` in [catalog/games.json](catalog/games.json) — **no Rust or React changes required**:
 
-- Node.js 20+ (tested on 24)
-- npm
+- Set `slug`, `title`, `subtitle`, `tagline`, `description`, `status` (`alpha` | `beta` | `playable` | `coming_soon`).
+- Populate `platforms.windows` / `platforms.linux` / `platforms.macos` with:
+  - `executable`: relative path inside the install folder (e.g. `MyGame.exe`)
+  - `downloadUrl`: HTTPS URL to a `.zip` release asset (e.g. GitHub Release)
+  - `sha256`: optional SHA-256 hex digest verified before extraction
+  - `sizeBytes`: optional byte count for UI display
+  - `archiveType`: `"zip"` or `"single"`
+- Optionally add `savePaths` per OS so players can scan local save files from the launcher.
 
-### 1. Backend
+You can also add local builds directly inside the launcher via **Link Local Build** or **+ Add Local Game**.
+
+## Running the Companion API & Web Preview
 
 ```bash
+# 1. Backend API (http://localhost:3000)
 cd backend
-cp ../.env.example ../.env   # then edit .env: set a strong SESSION_SECRET
+cp ../.env.example ../.env
 npm install
+npm test
 npm run dev
-```
 
-The API runs at `http://localhost:3000`.
-
-### 2. Frontend
-
-```bash
+# 2. Frontend web preview (http://localhost:5173)
 cd frontend
 npm install
 npm run dev
 ```
 
-The app runs at `http://localhost:5173` (Vite dev server proxies `/api` to the backend).
-
-### 3. Docker (optional, one-command)
+Or with Docker:
 
 ```bash
 docker-compose up --build
 ```
 
-## API
+## Building the Rust Desktop Launcher (Windows)
 
-| Method | Path                | Auth | Description                     |
-| ------ | ------------------- | ---- | ------------------------------- |
-| POST   | `/api/auth/register`|  No  | Create an account               |
-| POST   | `/api/auth/login`   |  No  | Log in (sets session cookie)    |
-| POST   | `/api/auth/logout`  | Yes  | Log out / clear session         |
-| GET    | `/api/auth/me`      | Yes  | Current user info               |
-| GET    | `/api/saves`        | Yes  | List my saves                   |
-| POST   | `/api/saves`        | Yes  | Upload / update a save          |
-| DELETE | `/api/saves/:id`    | Yes  | Delete one of my saves          |
-| GET    | `/api/leaderboard`  | No   | Global leaderboard              |
+### 1. Install Prerequisites (one-time)
 
-## Scripts
+```powershell
+# Rust toolchain
+winget install Rustlang.Rustup
 
-Backend:
-- `npm run dev` — start with auto-reload (node --watch)
-- `npm start` — start (production)
-- `npm test` — run API smoke/unit tests
+# Visual Studio C++ Build Tools (required for MSVC + Tauri on Windows)
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 
-Frontend:
-- `npm run dev` — Vite dev server
-- `npm run build` — production build
-- `npm run preview` — serve the build
+# Tauri CLI v2
+cargo install tauri-cli --version "^2"
+```
 
-## License
+### 2. Run in Dev Mode or Build Installer
 
-Private / for your own use unless you change it.
+```powershell
+cd frontend
+npm install
+npm run tauri:dev     # Live desktop window with hot reload
+npm run tauri:build   # Release executable + Windows installer (src-tauri/target/release/bundle/)
+```
+
+## Companion API Endpoints
+
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| GET | `/api/health` | No | Health check |
+| GET | `/api/games` | No | Full multi-game catalog manifest |
+| GET | `/api/games/:slug` | No | Single game entry by slug |
+| POST | `/api/auth/register` | No | Create an account |
+| POST | `/api/auth/login` | No | Log in (sets httpOnly session cookie) |
+| POST | `/api/auth/logout` | Yes | Log out / clear session |
+| GET | `/api/auth/me` | Yes | Current user info |
+| GET | `/api/saves` | Yes | List my cloud saves |
+| POST | `/api/saves` | Yes | Upload / update primary cloud save |
+| DELETE | `/api/saves/:id` | Yes | Delete one of my saves |
+| GET | `/api/leaderboard` | No | Global leaderboard |
+
+## Security Highlights
+
+- Rust zip extraction validates every entry with `enclosed_name()` to prevent path-traversal ("zip slip") attacks.
+- Managed uninstalls canonicalize paths and refuse to delete anything outside the launcher's `Games` directory.
+- Optional SHA-256 verification runs during streaming download before extracting; mismatches delete the temp file immediately.
+- Fastify CORS allows Tauri v2 origins (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`).
+- Session cookies remain `httpOnly`, `SameSite=Lax`, with bcrypt hashing, Zod validation, and parameterized SQLite queries.

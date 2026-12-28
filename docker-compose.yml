@@ -5,11 +5,13 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      - SESSION_SECRET=${SESSION_SECRET:-change_me_in_production}
+      - SESSION_SECRET=${SESSION_SECRET:?Set a strong SESSION_SECRET (32+ chars) in .env}
       - COOKIE_SECURE=${COOKIE_SECURE:-false}
       - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost:8080}
+      - GAMES_CATALOG_PATH=/app/catalog/games.json
     volumes:
       - bainovia-data:/app/data
+      - ./catalog:/app/catalog:ro
     restart: unless-stopped
 
   frontend:

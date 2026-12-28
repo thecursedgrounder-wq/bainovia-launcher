@@ -5,7 +5,7 @@ export default async function leaderboardRoutes(fastify, opts) {
   fastify.get('/', async (request, reply) => {
     const rows = db
       .prepare(`
-        SELECT s.hero_name AS heroName, s.hero_level AS heroLevel, s.hero_score AS heroScore,
+        SELECT s.id AS id, s.hero_name AS heroName, s.hero_level AS heroLevel, s.hero_score AS heroScore,
                s.hero_class AS heroClass, u.username, s.updated_at AS updatedAt
         FROM saves s
         JOIN users u ON u.id = s.user_id

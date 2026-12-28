@@ -6,7 +6,18 @@ const saveSchema = z.object({
   heroLevel: z.number().int().min(1).max(9999).default(1),
   heroScore: z.number().int().min(0).max(2_147_483_647).default(0),
   heroClass: z.string().max(64).default('Werebear'),
-  saveData: z.string().max(200_000).default('{}'), // arbitrary JSON, size-capped
+  saveData: z
+    .string()
+    .max(200_000)
+    .default('{}')
+    .refine((val) => {
+      try {
+        JSON.parse(val);
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'saveData must be valid JSON'),
 });
 
 export default async function saveRoutes(fastify, opts) {
@@ -15,7 +26,13 @@ export default async function saveRoutes(fastify, opts) {
     preHandler: fastify.authenticate,
   }, async (request, reply) => {
     const rows = db
-      .prepare('SELECT id, hero_name, hero_level, hero_score, hero_class, updated_at FROM saves WHERE user_id = ? ORDER BY updated_at DESC')
+      .prepare(`
+        SELECT id, hero_name AS heroName, hero_level AS heroLevel, hero_score AS heroScore,
+               hero_class AS heroClass, updated_at AS updatedAt
+        FROM saves
+        WHERE user_id = ?
+        ORDER BY updated_at DESC
+      `)
       .all(request.user.id);
     return reply.send(rows);
   });

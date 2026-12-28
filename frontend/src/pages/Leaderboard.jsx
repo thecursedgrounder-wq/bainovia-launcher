@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from '../launcherApi.js';
 
 export default function Leaderboard() {
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch('/api/leaderboard', { credentials: 'include' })
+    fetch(apiUrl('/api/leaderboard'), { credentials: 'include' })
       .then((res) => (res.ok ? res.json() : []))
       .then(setRows)
-      .catch(() => setError('Could not load leaderboard'));
+      .catch(() => setError('Could not load leaderboard (is the Companion API running?)'));
   }, []);
 
   return (
-    <div className="card">
+    <div className="panel narrow-panel">
       <h1>Leaderboard</h1>
       {error && <p className="error">{error}</p>}
       <table className="lb">

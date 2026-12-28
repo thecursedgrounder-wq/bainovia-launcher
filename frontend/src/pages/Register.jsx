@@ -1,3 +1,4 @@
+import { apiUrl } from '../launcherApi.js';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -9,7 +10,7 @@ export default function Register({ onLogin }) {
   const onSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    const res = await fetch('/api/auth/register', {
+    const res = await fetch(apiUrl('/api/auth/register'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -26,7 +27,7 @@ export default function Register({ onLogin }) {
   };
 
   return (
-    <div className="card auth-card">
+    <div className="panel auth-card">
       <h1>Create account</h1>
       {error && <p className="error">{error}</p>}
       <form onSubmit={onSubmit}>
