@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { useCallback, useEffect, useState } from 'react';
 import {
+  apiUrl,
   getLauncherSnapshot,
   isTauri,
   onDownloadProgress,
@@ -8,7 +9,6 @@ import {
   refreshCatalog,
   setCompanionApiBase,
 } from './launcherApi.js';
-import { apiFetch } from './api.js';
 import Library from './pages/Library.jsx';
 import Settings from './pages/Settings.jsx';
 import Login from './pages/Login.jsx';
@@ -48,7 +48,8 @@ export default function App() {
         setLoading(false);
       }
 
-      apiFetch('/api/auth/me')
+      fetch(apiUrl('/api/auth/me'), { credentials: 'include' })
+        .then((res) => (res.ok ? res.json() : null))
         .then((data) => setUser(data))
         .catch(() => setUser(null));
 
@@ -68,7 +69,7 @@ export default function App() {
   }, [loadSnapshot]);
 
   const logout = async () => {
-    await apiFetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' }).catch(() => {});
     setUser(null);
     navigate('/');
   };
@@ -80,49 +81,68 @@ export default function App() {
   const runningCount = Object.keys(snapshot?.running || {}).length;
 
   return (
-    <div className="shell">
-      <aside className="rail">
-        <div className="rail-brand">
-          <div className="brand-mark">B</div>
-          <div>
-            <div className="brand-title">Bainovia</div>
-            <div className="brand-sub">{isTauri() ? 'Rust Launcher' : 'Web Preview'}</div>
-          </div>
-        </div>
+    <div className="riot-shell">
+      <aside className="icon-rail" aria-label="Primary Navigation">
+        <NavLink to="/" end className="rail-emblem" title="Bainovia Launcher">
+          B
+        </NavLink>
 
-        <nav className="rail-nav">
-          <NavLink to="/" end>
-            Library
+        <nav className="rail-icons">
+          <NavLink to="/" end title="Games Library" aria-label="Games Library">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
           </NavLink>
-          <NavLink to="/dashboard">Cloud Saves</NavLink>
-          <NavLink to="/leaderboard">Leaderboard</NavLink>
-          <NavLink to="/settings">Settings</NavLink>
+
+          <NavLink to="/dashboard" title="Cloud Saves" aria-label="Cloud Saves">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <path d="M6.5 19h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.7 9.6 3.8 3.8 0 0 0 6.5 19Z" />
+            </svg>
+          </NavLink>
+
+          <NavLink to="/leaderboard" title="Leaderboard" aria-label="Leaderboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+              <path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3" />
+            </svg>
+          </NavLink>
+
+          <NavLink to="/settings" title="Settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 .9-1.5V3a2 2 0 1 1 4 0v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5.9H21a2 2 0 1 1 0 4h-.2a1.6 1.6 0 0 0-1.4 1Z" />
+            </svg>
+          </NavLink>
         </nav>
 
-        <div className="rail-footer">
+        <div className="rail-bottom">
           {runningCount > 0 && (
-            <div className="running-chip">
-              <span className="pulse-dot" />
-              {runningCount} playing
-            </div>
+            <div className="rail-live-dot" title={`${runningCount} game running`} />
           )}
 
           {user ? (
-            <div className="account-box">
-              <div className="account-name">{user.username}</div>
-              <button className="link-btn" onClick={logout}>
-                Log out
-              </button>
-            </div>
+            <button
+              className="rail-avatar"
+              onClick={logout}
+              title={`Signed in as ${user.username} (click to log out)`}
+            >
+              {user.username.slice(0, 1).toUpperCase()}
+            </button>
           ) : (
-            <NavLink to="/login" className="btn-secondary account-signin">
-              Sign in
+            <NavLink to="/login" className="rail-signin" title="Sign in">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" />
+              </svg>
             </NavLink>
           )}
         </div>
       </aside>
 
-      <main className="content">
+      <main className="riot-stage">
         <Routes>
           <Route
             path="/"
@@ -132,26 +152,50 @@ export default function App() {
                 setSnapshot={setSnapshot}
                 progressBySlug={progressBySlug}
                 onRefreshSnapshot={loadSnapshot}
+                user={user}
               />
             }
           />
           <Route
             path="/settings"
-            element={<Settings snapshot={snapshot} setSnapshot={setSnapshot} />}
+            element={
+              <div className="subpage-wrap">
+                <Settings snapshot={snapshot} setSnapshot={setSnapshot} />
+              </div>
+            }
           />
           <Route
             path="/login"
-            element={user ? <Navigate to="/dashboard" /> : <Login onLogin={setUser} />}
+            element={
+              <div className="subpage-wrap">
+                {user ? <Navigate to="/dashboard" /> : <Login onLogin={setUser} />}
+              </div>
+            }
           />
           <Route
             path="/register"
-            element={user ? <Navigate to="/dashboard" /> : <Register onLogin={setUser} />}
+            element={
+              <div className="subpage-wrap">
+                {user ? <Navigate to="/dashboard" /> : <Register onLogin={setUser} />}
+              </div>
+            }
           />
           <Route
             path="/dashboard"
-            element={user ? <Dashboard user={user} /> : <Navigate to="/login" />}
+            element={
+              <div className="subpage-wrap">
+                {user ? <Dashboard user={user} /> : <Navigate to="/login" />}
+              </div>
+            }
           />
-          <Route path="/leaderboard" element={<Leaderboard user={user} />} />
+          <Route
+            path="/leaderboard"
+            element={
+              <div className="subpage-wrap">
+                <Leaderboard />
+              </div>
+            }
+          />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>

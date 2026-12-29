@@ -19,7 +19,7 @@
       "developer": "Bainovia Studio",
       "accentColor": "#6f8cff",
       "bannerGradient": "linear-gradient(135deg, #1b2447 0%, #2a1d44 55%, #111625 100%)",
-      "coverUrl": null,
+      "coverUrl": "/assets/bainovia-hero.jpg",
       "repositoryUrl": "https://github.com/thecursedgrounder-wq/bainovia",
       "latestVersion": "0.1.0-alpha",
       "releaseDate": null,

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import {
   addCustomGame,
   cancelInstall,
@@ -18,20 +19,19 @@ import {
   unlinkGame,
 } from '../launcherApi.js';
 
-export default function Library({ snapshot, setSnapshot, progressBySlug, onRefreshSnapshot }) {
+export default function Library({ snapshot, setSnapshot, progressBySlug, onRefreshSnapshot, user }) {
   const games = snapshot?.catalog?.games || [];
   const [selectedSlug, setSelectedSlug] = useState(games[0]?.slug || 'bainovia');
   const [genreFilter, setGenreFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showSearch, setShowSearch] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [showLinkForm, setShowLinkForm] = useState(false);
+  const [modalMode, setModalMode] = useState(null); // 'link' | 'args' | 'add' | null
   const [linkPath, setLinkPath] = useState('');
   const [linkVersion, setLinkVersion] = useState('');
-  const [showArgsForm, setShowArgsForm] = useState(false);
   const [argsInput, setArgsInput] = useState('');
-  const [showAddGame, setShowAddGame] = useState(false);
   const [customForm, setCustomForm] = useState({ title: '', subtitle: '', executablePath: '', version: 'local', genre: '' });
   const [saves, setSaves] = useState([]);
 
@@ -83,8 +83,7 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
   useEffect(() => {
     setError('');
     setNotice('');
-    setShowLinkForm(false);
-    setShowArgsForm(false);
+    setModalMode(null);
     setArgsInput(installed?.customArgs?.join(' ') || '');
     setSaves([]);
   }, [selectedSlug]);
@@ -129,7 +128,7 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
       () => linkLocalGame(game.slug, linkPath, linkVersion),
       `Linked local build for ${game.title}.`
     );
-    setShowLinkForm(false);
+    setModalMode(null);
     setLinkPath('');
     setLinkVersion('');
   };
@@ -141,7 +140,7 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
       () => setGameLaunchArgs(game.slug, splitArgs(argsInput)),
       'Launch arguments saved.'
     );
-    setShowArgsForm(false);
+    setModalMode(null);
   };
 
   const handleAddGameSubmit = async (e) => {
@@ -149,7 +148,7 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
     await runAction(
       async () => {
         const next = await addCustomGame(customForm);
-        setShowAddGame(false);
+        setModalMode(null);
         setCustomForm({ title: '', subtitle: '', executablePath: '', version: 'local', genre: '' });
         const created = next.catalog.games[next.catalog.games.length - 1];
         if (created) setSelectedSlug(created.slug);
@@ -161,8 +160,10 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
 
   if (!game) {
     return (
-      <div className="panel">
-        <p className="muted">No games found in the catalog manifest.</p>
+      <div className="subpage-wrap">
+        <div className="panel">
+          <p className="muted">No games found in the catalog manifest.</p>
+        </div>
       </div>
     );
   }
@@ -170,157 +171,175 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
   const activeProgress =
     progress && (progress.phase === 'downloading' || progress.phase === 'verifying' || progress.phase === 'extracting');
 
+  const heroBgStyle = game.coverUrl
+    ? {
+        backgroundImage: `linear-gradient(90deg, #090b10 0%, rgba(9,11,16,0.92) 34%, rgba(9,11,16,0.45) 68%, rgba(9,11,16,0.65) 100%), linear-gradient(180deg, rgba(9,11,16,0.55) 0%, rgba(9,11,16,0.0) 24%, rgba(9,11,16,0.92) 86%, #090b10 100%), url("${game.coverUrl}")`,
+      }
+    : {
+        background: game.bannerGradient || 'linear-gradient(135deg, #1b2447, #090b10)',
+      };
+
   return (
-    <div className="library-layout">
-      <aside className="game-shelf">
-        <div className="shelf-header">
-          <span className="section-label">Library ({filteredGames.length}/{games.length})</span>
-          <button
-            className="btn-icon"
-            title="Refresh game catalog"
-            onClick={() => runAction(() => refreshCatalog(), 'Catalog refreshed.')}
-            disabled={busy}
-          >
-            ↻
-          </button>
-        </div>
+    <div className="riot-library" style={{ '--accent': game.accentColor || '#6f8cff' }}>
+      <div className="hero-backdrop" style={heroBgStyle} />
 
-        <input
-          className="shelf-search"
-          type="search"
-          placeholder="Search games or genres..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-
-        <div className="filter-pills">
-          {filterOptions.map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              className={`filter-pill ${genreFilter === opt ? 'active' : ''}`}
-              onClick={() => setGenreFilter(opt)}
-            >
-              {opt}
-            </button>
-          ))}
-        </div>
-
-        <div className="shelf-list">
+      <header className="topbar">
+        <div className="game-tabs">
           {filteredGames.map((g) => {
             const isInst = Boolean(snapshot?.installed?.[g.slug]);
             const isRun = Boolean(snapshot?.running?.[g.slug]);
             return (
               <button
                 key={g.slug}
-                className={`shelf-item ${g.slug === game.slug ? 'active' : ''}`}
+                type="button"
+                className={`game-tab ${g.slug === game.slug ? 'active' : ''}`}
                 onClick={() => setSelectedSlug(g.slug)}
-                style={{ '--accent': g.accentColor || '#6f8cff' }}
+                style={{ '--tab-accent': g.accentColor || '#6f8cff' }}
               >
-                <div className="shelf-avatar" style={{ background: g.coverUrl ? '#0f1320' : undefined }}>
-                  {g.coverUrl ? (
-                    <img src={g.coverUrl} alt="" loading="lazy" />
-                  ) : (
-                    g.title.slice(0, 1).toUpperCase()
-                  )}
-                </div>
-                <div className="shelf-meta">
-                  <div className="shelf-title">{g.title}</div>
-                  <div className="shelf-sub">
-                    {isRun ? (
-                      <span className="dot-running">Running</span>
-                    ) : isInst ? (
-                      'Installed'
-                    ) : g.status === 'coming_soon' ? (
-                      'Coming soon'
-                    ) : (
-                      g.subtitle || g.genre
-                    )}
-                  </div>
-                </div>
+                <span className="tab-dot" />
+                <span className="tab-title">{g.title}</span>
+                {isRun && <span className="tab-tag live">LIVE</span>}
+                {!isRun && isInst && <span className="tab-tag inst">READY</span>}
               </button>
             );
           })}
           {filteredGames.length === 0 && (
-            <p className="muted small">No games match this filter.</p>
+            <span className="muted small">No matching games</span>
           )}
         </div>
 
-        <button className="btn-secondary shelf-add" onClick={() => setShowAddGame((v) => !v)}>
-          + Add Local Game
-        </button>
-      </aside>
+        <div className="topbar-controls">
+          {showSearch && (
+            <input
+              className="top-search"
+              type="search"
+              autoFocus
+              placeholder="Filter games..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          )}
+          <button
+            type="button"
+            className={`top-icon-btn ${showSearch ? 'active' : ''}`}
+            title="Search library"
+            aria-label="Search library"
+            onClick={() => {
+              setShowSearch((v) => !v);
+              if (showSearch) setSearchQuery('');
+            }}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="15" height="15">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="top-icon-btn"
+            title="Refresh catalog"
+            disabled={busy}
+            onClick={() => runAction(() => refreshCatalog(), 'Catalog refreshed.')}
+          >
+            ↻
+          </button>
+          <button
+            type="button"
+            className="top-pill-btn"
+            onClick={() => setModalMode('add')}
+          >
+            + Add Game
+          </button>
+          {user ? (
+            <NavLink to="/dashboard" className="player-chip">
+              <span className="player-dot" />
+              {user.username}
+            </NavLink>
+          ) : (
+            <NavLink to="/login" className="player-chip guest">
+              Sign In
+            </NavLink>
+          )}
+        </div>
+      </header>
 
-      <section className="game-detail">
-        {!isTauri() && (
-          <div className="banner-info">
-            Browser preview mode &mdash; catalog synced from <code>{snapshot?.catalogSource}</code>. Run the Rust Tauri desktop app for installs, process launching, and playtime tracking.
-          </div>
-        )}
+      <div className="genre-strip">
+        {filterOptions.map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            className={`genre-pill ${genreFilter === opt ? 'active' : ''}`}
+            onClick={() => setGenreFilter(opt)}
+          >
+            {opt}
+          </button>
+        ))}
+        <span className="catalog-source-tag">
+          {isTauri() ? `Desktop · ${platform}` : 'Web Preview'} · {snapshot?.catalogSource}
+        </span>
+      </div>
 
-        <div
-          className="hero-banner"
-          style={{
-            background: game.coverUrl
-              ? `linear-gradient(rgba(8, 12, 24, 0.62), rgba(8, 12, 24, 0.78)), url(${game.coverUrl}) center / cover no-repeat, ${game.bannerGradient || 'linear-gradient(135deg, #1b2447, #111625)'}`
-              : game.bannerGradient || 'linear-gradient(135deg, #1b2447, #111625)',
-            '--accent': game.accentColor || '#6f8cff',
-          }}
-        >
-          <div className="hero-badges">
-            <span className={`badge status-${running ? 'running' : game.status}`}>
+      <section className="hero-stage">
+        <div className="hero-lockup">
+          <div className="hero-meta-row">
+            <span className={`riot-badge status-${running ? 'running' : game.status}`}>
               {running ? 'RUNNING' : game.status.replace('_', ' ').toUpperCase()}
             </span>
-            <span className="badge badge-ghost">v{installed?.installedVersion || game.latestVersion}</span>
-            {game.genre && <span className="badge badge-ghost">{game.genre}</span>}
+            <span className="riot-version">v{installed?.installedVersion || game.latestVersion}</span>
+            {game.genre && <span className="riot-genre">{game.genre}</span>}
           </div>
 
-          <h1 className="hero-title">{game.title}</h1>
-          {game.subtitle && <p className="hero-subtitle">{game.subtitle}</p>}
-          {game.tagline && <p className="hero-tagline">{game.tagline}</p>}
+          <h1 className="riot-title">{game.title}</h1>
+          {game.subtitle && <p className="riot-subtitle">{game.subtitle}</p>}
+          {game.tagline && <p className="riot-tagline">{game.tagline}</p>}
 
-          <div className="action-bar">
+          <div className="riot-cta-row">
             {running ? (
               <>
                 <button
-                  className="btn-danger btn-lg"
+                  className="riot-cta danger"
                   disabled={busy}
                   onClick={() => runAction(() => stopGame(game.slug), `Stopped ${game.title}.`)}
                 >
-                  Stop
+                  STOP GAME
                 </button>
                 <span className="meta-pill">PID {running.pid}</span>
               </>
             ) : installed ? (
               <>
                 <button
-                  className="btn-primary btn-lg"
+                  className="riot-cta play"
                   disabled={busy}
                   onClick={() => runAction(() => launchGame(game.slug), `Launched ${game.title}.`)}
                 >
-                  ▶ Play
+                  ▶ PLAY
                 </button>
                 {hasUpdate && (
                   <button
-                    className="btn-secondary btn-lg"
+                    className="riot-cta secondary"
                     disabled={busy}
                     onClick={() => runAction(() => installGame(game.slug), `Updated ${game.title}.`)}
                   >
-                    Update to v{game.latestVersion}
+                    UPDATE v{game.latestVersion}
                   </button>
                 )}
                 <button
-                  className="btn-secondary"
+                  className="util-btn"
                   disabled={busy}
+                  title="Open install folder"
                   onClick={() => runAction(() => openInstallFolder(game.slug))}
                 >
-                  Open Folder
-                </button>
-                <button className="btn-secondary" onClick={() => setShowArgsForm((v) => !v)}>
-                  Launch Args
+                  Folder
                 </button>
                 <button
-                  className="btn-ghost-danger"
+                  className="util-btn"
+                  title="Launch arguments"
+                  onClick={() => setModalMode('args')}
+                >
+                  Args
+                </button>
+                <button
+                  className="util-btn danger-outline"
                   disabled={busy}
                   onClick={() =>
                     runAction(
@@ -333,33 +352,31 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
                 </button>
               </>
             ) : activeProgress ? (
-              <button
-                className="btn-danger btn-lg"
-                onClick={() => cancelInstall(game.slug)}
-              >
-                Cancel Install
+              <button className="riot-cta danger" onClick={() => cancelInstall(game.slug)}>
+                CANCEL INSTALL
               </button>
             ) : (
               <>
                 {hasDownload && (
                   <button
-                    className="btn-primary btn-lg"
+                    className="riot-cta play"
                     disabled={busy || !isTauri()}
                     onClick={() => runAction(() => installGame(game.slug), `Installed ${game.title}.`)}
                   >
-                    Install ({platformBuild.sizeBytes ? formatBytes(platformBuild.sizeBytes) : platform})
+                    INSTALL {platformBuild.sizeBytes ? `(${formatBytes(platformBuild.sizeBytes)})` : ''}
                   </button>
                 )}
                 <button
-                  className={hasDownload ? 'btn-secondary btn-lg' : 'btn-primary btn-lg'}
+                  className={hasDownload ? 'util-btn' : 'riot-cta primary'}
                   disabled={!isTauri()}
-                  onClick={() => setShowLinkForm((v) => !v)}
+                  onClick={() => setModalMode('link')}
+                  title={isTauri() ? 'Point to a local game executable' : 'Available in the desktop app'}
                 >
-                  Link Local Build
+                  {hasDownload ? 'Link Local Build' : 'LINK LOCAL BUILD'}
                 </button>
                 {game.repositoryUrl && (
-                  <a className="btn-secondary link-btn-anchor" href={game.repositoryUrl} target="_blank" rel="noreferrer">
-                    GitHub Repo ↗
+                  <a className="util-btn link-anchor" href={game.repositoryUrl} target="_blank" rel="noreferrer">
+                    GitHub ↗
                   </a>
                 )}
               </>
@@ -381,144 +398,145 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
               </div>
             </div>
           )}
-        </div>
 
-        {error && <div className="alert-error">{error}</div>}
-        {notice && <div className="alert-notice">{notice}</div>}
-
-        {showLinkForm && (
-          <form className="panel inline-form" onSubmit={handleLinkSubmit}>
-            <h3>Link existing local executable</h3>
-            <p className="muted">Point this launcher slot to a compiled {platform} build (for example a Unity build output).</p>
-            <label>
-              Executable path
-              <input
-                value={linkPath}
-                onChange={(e) => setLinkPath(e.target.value)}
-                placeholder={platform === 'windows' ? 'C:\\Games\\Bainovia\\Bainovia.exe' : '/home/user/Games/Bainovia/Bainovia.x86_64'}
-                required
-              />
-            </label>
-            <label>
-              Version label (optional)
-              <input value={linkVersion} onChange={(e) => setLinkVersion(e.target.value)} placeholder={game.latestVersion} />
-            </label>
-            <div className="form-row">
-              <button className="btn-primary" type="submit" disabled={busy}>Save Link</button>
-              <button className="btn-secondary" type="button" onClick={() => setShowLinkForm(false)}>Cancel</button>
-            </div>
-          </form>
-        )}
-
-        {showArgsForm && (
-          <form className="panel inline-form" onSubmit={handleArgsSubmit}>
-            <h3>Custom launch arguments</h3>
-            <label>
-              Arguments
-              <input
-                value={argsInput}
-                onChange={(e) => setArgsInput(e.target.value)}
-                placeholder="-screen-fullscreen 0 -logFile player.log"
-              />
-            </label>
-            <div className="form-row">
-              <button className="btn-primary" type="submit" disabled={busy}>Save Args</button>
-              <button className="btn-secondary" type="button" onClick={() => setShowArgsForm(false)}>Cancel</button>
-            </div>
-          </form>
-        )}
-
-        {showAddGame && (
-          <form className="panel inline-form" onSubmit={handleAddGameSubmit}>
-            <h3>Add a local / future game</h3>
-            <p className="muted">Register any local executable directly in your launcher without editing the manifest.</p>
-            <div className="form-grid">
-              <label>
-                Title
-                <input value={customForm.title} onChange={(e) => setCustomForm({ ...customForm, title: e.target.value })} required />
-              </label>
-              <label>
-                Subtitle
-                <input value={customForm.subtitle} onChange={(e) => setCustomForm({ ...customForm, subtitle: e.target.value })} placeholder="Prototype Build" />
-              </label>
-              <label>
-                Genre
-                <input value={customForm.genre} onChange={(e) => setCustomForm({ ...customForm, genre: e.target.value })} placeholder="Action RPG" />
-              </label>
-              <label>
-                Version
-                <input value={customForm.version} onChange={(e) => setCustomForm({ ...customForm, version: e.target.value })} />
-              </label>
-            </div>
-            <label>
-              Executable path
-              <input
-                value={customForm.executablePath}
-                onChange={(e) => setCustomForm({ ...customForm, executablePath: e.target.value })}
-                placeholder="C:\Games\NewGame\NewGame.exe"
-                required
-              />
-            </label>
-            <div className="form-row">
-              <button className="btn-primary" type="submit" disabled={busy || !isTauri()}>Add Game</button>
-              <button className="btn-secondary" type="button" onClick={() => setShowAddGame(false)}>Cancel</button>
-            </div>
-          </form>
-        )}
-
-        <div className="detail-grid">
-          <div className="panel">
-            <h2>About</h2>
-            <p className="muted">{game.description || 'No description provided yet.'}</p>
-            {game.tags?.length > 0 && (
-              <div className="tag-row">
-                {game.tags.map((t) => (
-                  <span key={t} className="tag-chip">{t}</span>
-                ))}
-              </div>
-            )}
-            <hr />
-            <h2>Release Notes</h2>
-            <p className="muted">{game.releaseNotes || 'No release notes yet.'}</p>
-          </div>
-
-          <div className="panel">
-            <h2>Build &amp; Activity</h2>
-            <dl className="kv-list">
-              <dt>Platform</dt>
-              <dd>{platform}</dd>
-              <dt>Catalog version</dt>
-              <dd>{game.latestVersion}</dd>
-              <dt>Installed</dt>
-              <dd>{installed ? (installed.managedInstall ? 'Managed install' : 'Linked local build') : 'Not installed'}</dd>
-              <dt>Playtime</dt>
-              <dd>{installed ? formatPlaytime(installed.totalPlaytimeSecs) : '—'}</dd>
-              <dt>Executable</dt>
-              <dd className="mono">{installed?.executablePath || platformBuild?.executable || 'TBA'}</dd>
-            </dl>
-            <hr />
-            <div className="saves-header">
-              <h2>Local Saves</h2>
-              <button className="btn-secondary btn-sm" onClick={handleScanSaves} disabled={!isTauri()}>
-                Scan
-              </button>
-            </div>
-            {saves.length > 0 ? (
-              <ul className="save-list">
-                {saves.map((s) => (
-                  <li key={s.path}>
-                    <strong>{s.name}</strong> <span className="muted">({formatBytes(s.sizeBytes)})</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted small">
-                {isTauri() ? 'Click Scan to check configured save folders for this game.' : 'Available in the desktop launcher.'}
-              </p>
-            )}
-          </div>
+          {error && <div className="alert-error hero-alert">{error}</div>}
+          {notice && <div className="alert-notice hero-alert">{notice}</div>}
         </div>
       </section>
+
+      <section className="bottom-cards">
+        <article className="riot-card">
+          <div className="card-kicker">OVERVIEW</div>
+          <h3>About {game.title}</h3>
+          <p className="muted small">{game.description || 'No description provided yet.'}</p>
+          {game.tags?.length > 0 && (
+            <div className="tag-row">
+              {game.tags.map((t) => (
+                <span key={t} className="tag-chip">{t}</span>
+              ))}
+            </div>
+          )}
+        </article>
+
+        <article className="riot-card">
+          <div className="card-kicker">PATCH NOTES</div>
+          <h3>Latest Build Info</h3>
+          <p className="muted small">{game.releaseNotes || 'No release notes yet.'}</p>
+        </article>
+
+        <article className="riot-card">
+          <div className="card-kicker">LOCAL STATUS</div>
+          <div className="saves-header">
+            <h3>Installation &amp; Saves</h3>
+            <button className="btn-secondary btn-sm" onClick={handleScanSaves} disabled={!isTauri()}>
+              Scan Saves
+            </button>
+          </div>
+          <dl className="kv-compact">
+            <dt>State</dt>
+            <dd>{installed ? (installed.managedInstall ? 'Managed Install' : 'Linked Build') : 'Not Installed'}</dd>
+            <dt>Playtime</dt>
+            <dd>{installed ? formatPlaytime(installed.totalPlaytimeSecs) : '—'}</dd>
+            <dt>Binary</dt>
+            <dd className="mono">{installed?.executablePath || platformBuild?.executable || 'TBA'}</dd>
+          </dl>
+          {saves.length > 0 && (
+            <ul className="save-list compact">
+              {saves.map((s) => (
+                <li key={s.path}>
+                  <strong>{s.name}</strong> <span className="muted">({formatBytes(s.sizeBytes)})</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
+      </section>
+
+      {modalMode && (
+        <div className="modal-backdrop" onClick={() => setModalMode(null)}>
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
+            {modalMode === 'link' && (
+              <form onSubmit={handleLinkSubmit}>
+                <h3>Link Local Build &mdash; {game.title}</h3>
+                <p className="muted small">Point this slot to a compiled {platform} executable.</p>
+                <label>
+                  Executable path
+                  <input
+                    value={linkPath}
+                    onChange={(e) => setLinkPath(e.target.value)}
+                    placeholder={platform === 'windows' ? 'C:\\Games\\Bainovia\\Bainovia.exe' : '/home/user/Games/Bainovia/Bainovia.x86_64'}
+                    required
+                  />
+                </label>
+                <label>
+                  Version label (optional)
+                  <input value={linkVersion} onChange={(e) => setLinkVersion(e.target.value)} placeholder={game.latestVersion} />
+                </label>
+                <div className="form-row">
+                  <button className="btn-primary" type="submit" disabled={busy}>Save Link</button>
+                  <button className="btn-secondary" type="button" onClick={() => setModalMode(null)}>Cancel</button>
+                </div>
+              </form>
+            )}
+
+            {modalMode === 'args' && (
+              <form onSubmit={handleArgsSubmit}>
+                <h3>Launch Arguments &mdash; {game.title}</h3>
+                <label>
+                  CLI Flags
+                  <input
+                    value={argsInput}
+                    onChange={(e) => setArgsInput(e.target.value)}
+                    placeholder="-screen-fullscreen 0 -logFile player.log"
+                  />
+                </label>
+                <div className="form-row">
+                  <button className="btn-primary" type="submit" disabled={busy}>Save Args</button>
+                  <button className="btn-secondary" type="button" onClick={() => setModalMode(null)}>Cancel</button>
+                </div>
+              </form>
+            )}
+
+            {modalMode === 'add' && (
+              <form onSubmit={handleAddGameSubmit}>
+                <h3>Add Local / Future Game</h3>
+                <p className="muted small">Register any local executable directly in your launcher.</p>
+                <div className="form-grid">
+                  <label>
+                    Title
+                    <input value={customForm.title} onChange={(e) => setCustomForm({ ...customForm, title: e.target.value })} required />
+                  </label>
+                  <label>
+                    Subtitle
+                    <input value={customForm.subtitle} onChange={(e) => setCustomForm({ ...customForm, subtitle: e.target.value })} placeholder="Prototype Build" />
+                  </label>
+                  <label>
+                    Genre
+                    <input value={customForm.genre} onChange={(e) => setCustomForm({ ...customForm, genre: e.target.value })} placeholder="MOBA / Action RPG" />
+                  </label>
+                  <label>
+                    Version
+                    <input value={customForm.version} onChange={(e) => setCustomForm({ ...customForm, version: e.target.value })} />
+                  </label>
+                </div>
+                <label>
+                  Executable path
+                  <input
+                    value={customForm.executablePath}
+                    onChange={(e) => setCustomForm({ ...customForm, executablePath: e.target.value })}
+                    placeholder="C:\Games\NewGame\NewGame.exe"
+                    required
+                  />
+                </label>
+                <div className="form-row">
+                  <button className="btn-primary" type="submit" disabled={busy || !isTauri()}>Add Game</button>
+                  <button className="btn-secondary" type="button" onClick={() => setModalMode(null)}>Cancel</button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
