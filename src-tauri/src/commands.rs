@@ -22,6 +22,7 @@ fn build_snapshot(guard: &crate::state::LauncherInner) -> LauncherSnapshot {
         .collect();
 
     LauncherSnapshot {
+        launcher_version: env!("CARGO_PKG_VERSION").to_string(),
         platform: current_platform().to_string(),
         catalog_source: guard.catalog_source.clone(),
         settings: guard.settings.clone(),

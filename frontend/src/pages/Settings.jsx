@@ -18,6 +18,8 @@ export default function Settings({ snapshot, setSnapshot, user, onAccountDeleted
   const [acctMsg, setAcctMsg] = useState('');
   const [acctErr, setAcctErr] = useState('');
   const [acctBusy, setAcctBusy] = useState(false);
+  const [updateMsg, setUpdateMsg] = useState('');
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   useEffect(() => {
     if (snapshot?.settings) {
@@ -92,6 +94,31 @@ export default function Settings({ snapshot, setSnapshot, user, onAccountDeleted
     }
   };
 
+  const checkLauncherUpdate = async () => {
+    setCheckingUpdate(true);
+    setUpdateMsg('');
+    try {
+      const res = await fetch('https://api.github.com/repos/thecursedgrounder-wq/bainovia-companion/releases/latest');
+      if (res.status === 404) {
+        setUpdateMsg(`You are on v${snapshot?.launcherVersion || '0.1.0'} (no GitHub releases published yet).`);
+        return;
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rel = await res.json();
+      const latest = String(rel.tag_name || '').replace(/^launcher-v?/, '');
+      const current = snapshot?.launcherVersion || '0.1.0';
+      if (latest && latest !== current) {
+        setUpdateMsg(`New version available: ${rel.tag_name} (you have v${current}).`);
+      } else {
+        setUpdateMsg(`Bainovia Launcher v${current} is up to date.`);
+      }
+    } catch {
+      setUpdateMsg('Could not check GitHub Releases right now.');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
+
   return (
     <div className="panel settings-panel">
       <h1>Launcher Settings</h1>
@@ -100,8 +127,16 @@ export default function Settings({ snapshot, setSnapshot, user, onAccountDeleted
       </p>
 
       <div className="meta-bar">
+        <span>Version: <strong>v{snapshot?.launcherVersion || '0.1.0'}</strong></span>
         <span>Active platform: <strong>{snapshot?.platform}</strong></span>
         <span>Catalog source: <code className="mono">{snapshot?.catalogSource}</code></span>
+      </div>
+
+      <div className="form-row" style={{ marginBottom: 16 }}>
+        <button className="btn-secondary btn-sm" type="button" onClick={checkLauncherUpdate} disabled={checkingUpdate}>
+          {checkingUpdate ? 'Checking…' : 'Check for Launcher Updates'}
+        </button>
+        {updateMsg && <span className="muted small">{updateMsg}</span>}
       </div>
 
       {err && <div className="alert-error">{err}</div>}

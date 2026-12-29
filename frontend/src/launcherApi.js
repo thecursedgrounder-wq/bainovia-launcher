@@ -114,6 +114,7 @@ export async function getLauncherSnapshot() {
     // Offline preview fallback
   }
   return {
+    launcherVersion: '0.1.0',
     platform: navigator.userAgent.toLowerCase().includes('win')
       ? 'windows'
       : navigator.userAgent.toLowerCase().includes('mac')

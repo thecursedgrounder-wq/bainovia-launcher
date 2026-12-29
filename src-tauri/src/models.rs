@@ -144,6 +144,7 @@ pub struct RunningGameInfo {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LauncherSnapshot {
+    pub launcher_version: String,
     pub platform: String,
     pub catalog_source: String,
     pub settings: LauncherSettings,
