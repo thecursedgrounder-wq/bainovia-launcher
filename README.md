@@ -130,11 +130,22 @@ npm run tauri:build   # Release executable + Windows installer (src-tauri/target
 | DELETE | `/api/saves/:id` | Yes | Delete one of my saves |
 | GET | `/api/leaderboard` | No | Global leaderboard (`?class=`, `?q=`, `?limit=`, `?offset=`) |
 
+## Companion API Environment Variables
+
+Set these in `.env` (see `.env.example`):
+
+- `SESSION_SECRET` — **required in production** (`>= 32` random characters)
+- `COOKIE_SECURE` — set `true` behind HTTPS, `false` for local HTTP
+- `DB_PATH` — SQLite database path (uses Node's built-in `node:sqlite` `DatabaseSync`, zero native SQLite deps)
+- `GAMES_CATALOG_PATH` — path to `games.json` (mounted at `/app/catalog/games.json` in Docker)
+- `FRONTEND_ORIGIN` — allowed CORS origin in production (plus Tauri desktop origins)
+
 ## Security Highlights
 
 - Rust zip extraction validates every entry with `enclosed_name()` to prevent path-traversal ("zip slip") attacks.
 - Managed uninstalls canonicalize paths and refuse to delete anything outside the launcher's `Games` directory.
 - Optional SHA-256 verification runs during streaming download before extracting; mismatches delete the temp file immediately.
-- Fastify CORS allows Tauri v2 origins (`http://tauri.localhost`, `https://tauri.localhost`, `tauri://localhost`).
-- Session cookies remain `httpOnly`, `SameSite=Lax`, with bcrypt hashing, Zod validation, and parameterized SQLite queries.
+- Remote manifest/download URLs enforce `https://` in release builds (allowing `http://` only for `localhost` / `127.0.0.1`).
+- Tauri CSP and `frontend/nginx.conf` security headers are locked down.
+- Fastify runs with `trustProxy: true`, strict per-route rate limits on `/api/auth/login` and `/api/auth/register`, SHA-256 hashed session tokens in SQLite, Zod JSON validation on saves, and non-root Docker `USER node` + `HEALTHCHECK`.
 - Persistence uses Node 24's built-in `node:sqlite` (`DatabaseSync`) — zero native dependencies.
