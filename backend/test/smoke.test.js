@@ -319,4 +319,41 @@ describe('Bainovia Companion API', () => {
     });
     expect(me.statusCode).toBe(401);
   });
+
+  it('changes password, invalidates old sessions, and deletes account cleanly', async () => {
+    const reg = await app.inject({
+      method: 'POST',
+      url: `${base}/auth/register`,
+      payload: { username: 'tempuser', email: 'temp@bainovia.test', password: 'Password1' },
+    });
+    expect(reg.statusCode).toBe(201);
+    const oldCookie = sessionCookie(reg);
+
+    const changed = await app.inject({
+      method: 'POST',
+      url: `${base}/auth/change-password`,
+      headers: { cookie: oldCookie },
+      payload: { currentPassword: 'Password1', newPassword: 'Password2' },
+    });
+    expect(changed.statusCode).toBe(200);
+    const newCookie = sessionCookie(changed);
+
+    // Old session should be invalidated after password change.
+    const oldMe = await app.inject({ method: 'GET', url: `${base}/auth/me`, headers: { cookie: oldCookie } });
+    expect(oldMe.statusCode).toBe(401);
+
+    const newMe = await app.inject({ method: 'GET', url: `${base}/auth/me`, headers: { cookie: newCookie } });
+    expect(newMe.statusCode).toBe(200);
+
+    const del = await app.inject({
+      method: 'DELETE',
+      url: `${base}/auth/account`,
+      headers: { cookie: newCookie },
+      payload: { password: 'Password2' },
+    });
+    expect(del.statusCode).toBe(200);
+
+    const afterDel = await app.inject({ method: 'GET', url: `${base}/auth/me`, headers: { cookie: newCookie } });
+    expect(afterDel.statusCode).toBe(401);
+  });
 });

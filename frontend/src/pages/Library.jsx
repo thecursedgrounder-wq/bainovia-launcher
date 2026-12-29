@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   addCustomGame,
+  apiUrl,
   cancelInstall,
   formatBytes,
   formatPlaytime,
@@ -10,6 +11,7 @@ import {
   launchGame,
   linkLocalGame,
   openInstallFolder,
+  readSaveFile,
   refreshCatalog,
   scanGameSaves,
   setGameLaunchArgs,
@@ -118,6 +120,39 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
       }
     } catch (err) {
       setError(typeof err === 'string' ? err : err?.message || 'Save scan failed');
+    }
+  };
+
+  const handleUploadLocalSave = async (saveEntry) => {
+    if (!game || !user) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const rawText = await readSaveFile(game.slug, saveEntry.path);
+      const parsed = JSON.parse(rawText);
+      const payload = {
+        heroName: typeof parsed.heroName === 'string' && parsed.heroName.trim() ? parsed.heroName.trim() : user.username,
+        heroLevel: Number(parsed.heroLevel) || 1,
+        heroScore: Number(parsed.heroScore) || 0,
+        heroClass: typeof parsed.heroClass === 'string' && parsed.heroClass.trim() ? parsed.heroClass.trim() : 'Werebear',
+        saveData: rawText,
+      };
+      const res = await fetch(apiUrl('/api/saves'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error || 'Cloud upload failed');
+      }
+      setNotice(`Synced ${saveEntry.name} to Cloud Saves.`);
+    } catch (err) {
+      setError(typeof err === 'string' ? err : err?.message || 'Could not upload local save');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -450,8 +485,20 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
           {saves.length > 0 && (
             <ul className="save-list compact">
               {saves.map((s) => (
-                <li key={s.path}>
-                  <strong>{s.name}</strong> <span className="muted">({formatBytes(s.sizeBytes)})</span>
+                <li key={s.path} className="save-item-row">
+                  <span>
+                    <strong>{s.name}</strong> <span className="muted">({formatBytes(s.sizeBytes)})</span>
+                  </span>
+                  {user && apiOnline && (
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      disabled={busy}
+                      onClick={() => handleUploadLocalSave(s)}
+                    >
+                      Sync
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

@@ -438,6 +438,56 @@ fn collect_save_files_recursive(root: &Path, dir: &Path, depth: usize, out: &mut
     }
 }
 
+/// Reads a save file's contents only if it resides inside one of the game's configured `savePaths`.
+#[tauri::command]
+pub async fn read_save_file(
+    state: State<'_, LauncherState>,
+    slug: String,
+    file_path: String,
+) -> Result<String, String> {
+    let platform = current_platform();
+    let paths = {
+        let guard = state.shared.lock().await;
+        let catalog = merge_custom_games(guard.catalog.clone(), &guard.settings.custom_games);
+        let game = catalog
+            .games
+            .into_iter()
+            .find(|g| g.slug == slug)
+            .ok_or_else(|| format!("Game '{slug}' not found."))?;
+        game.save_paths.get(platform).cloned().unwrap_or_default()
+    };
+
+    read_save_file_within_roots(&paths, Path::new(&file_path))
+}
+
+fn read_save_file_within_roots(raw_roots: &[String], target: &Path) -> Result<String, String> {
+    let canon_target = fs::canonicalize(target)
+        .map_err(|e| format!("Save file not accessible: {e}"))?;
+    if !canon_target.is_file() {
+        return Err("Target path is not a file.".to_string());
+    }
+
+    let allowed = raw_roots.iter().any(|raw| {
+        let root = expand_env_path(raw);
+        fs::canonicalize(&root)
+            .map(|canon_root| canon_target.starts_with(&canon_root))
+            .unwrap_or(false)
+    });
+
+    if !allowed {
+        return Err("Refusing to read file outside configured savePaths.".to_string());
+    }
+
+    let meta = fs::metadata(&canon_target)
+        .map_err(|e| format!("Could not stat save file: {e}"))?;
+    if meta.len() > 200_000 {
+        return Err("Save file exceeds 200 KB cloud save limit.".to_string());
+    }
+
+    fs::read_to_string(&canon_target)
+        .map_err(|e| format!("Could not read save file as UTF-8: {e}"))
+}
+
 fn expand_env_path(input: &str) -> PathBuf {
     let mut s = input.to_string();
     if let Some(home) = dirs::home_dir() {
@@ -474,6 +524,16 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].name, "Saves/slot1.sav");
         assert_eq!(found[0].size_bytes, 14);
+
+        let roots = vec![base.to_string_lossy().to_string()];
+        let content = read_save_file_within_roots(&roots, &nested.join("slot1.sav")).unwrap();
+        assert_eq!(content, r#"{"health":100}"#);
+
+        let outside = std::env::temp_dir().join(format!("bainovia_outside_{}.txt", std::process::id()));
+        fs::write(&outside, b"secret").unwrap();
+        assert!(read_save_file_within_roots(&roots, &outside).is_err());
+        let _ = fs::remove_file(&outside);
+
         let _ = fs::remove_dir_all(&base);
     }
 }

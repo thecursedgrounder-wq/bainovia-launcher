@@ -29,6 +29,7 @@ pub fn run() {
             commands::open_install_folder,
             commands::add_custom_game,
             commands::scan_game_saves,
+            commands::read_save_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Bainovia Launcher");

@@ -197,6 +197,11 @@ export async function scanGameSaves(slug) {
   return [];
 }
 
+export async function readSaveFile(slug, filePath) {
+  if (isTauri()) return invoke('read_save_file', { slug, filePath });
+  throw new Error('Reading local save files requires the desktop Rust launcher.');
+}
+
 export async function onDownloadProgress(handler) {
   if (!isTauri()) return () => {};
   return listen('launcher://download-progress', (event) => handler(event.payload));
