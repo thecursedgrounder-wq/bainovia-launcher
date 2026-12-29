@@ -91,3 +91,31 @@ pub fn slugify(input: &str) -> String {
     }
     out.trim_end_matches('-').to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bundled_catalog_parses_with_expected_games() {
+        let cat = bundled_catalog();
+        assert_eq!(cat.schema_version, 1);
+        assert!(cat.games.iter().any(|g| g.slug == "bainovia"));
+        assert!(cat.games.iter().any(|g| g.slug == "bainovia-moba" && g.genre == "MOBA"));
+    }
+
+    #[test]
+    fn slugify_normalizes_titles() {
+        assert_eq!(slugify("Bainovia MOBA!"), "bainovia-moba");
+        assert_eq!(slugify("  Hello   World 2 "), "hello-world-2");
+    }
+
+    #[test]
+    fn remote_url_scheme_rules() {
+        assert!(is_allowed_remote_url("https://example.com/games.json"));
+        assert!(is_allowed_remote_url("http://localhost:3000/api/games"));
+        assert!(is_allowed_remote_url("http://127.0.0.1:3000"));
+        assert!(!is_allowed_remote_url("ftp://example.com/file.zip"));
+        assert!(!is_allowed_remote_url("file:///C:/evil.exe"));
+    }
+}

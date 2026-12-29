@@ -302,3 +302,76 @@ pub fn safe_remove_managed_dir(install_root: &Path, target_dir: &Path) -> Result
     fs::remove_dir_all(&canon_target)
         .map_err(|e| format!("Failed deleting game files: {e}"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    use zip::write::SimpleFileOptions;
+
+    fn temp_test_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("bainovia_test_{name}_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn extract_zip_safely_extracts_valid_entries() {
+        let base = temp_test_dir("zip_ok");
+        let zip_path = base.join("ok.zip");
+        let out_dir = base.join("out");
+        fs::create_dir_all(&out_dir).unwrap();
+
+        {
+            let f = File::create(&zip_path).unwrap();
+            let mut zw = zip::ZipWriter::new(f);
+            zw.start_file("sub/hello.txt", SimpleFileOptions::default()).unwrap();
+            zw.write_all(b"bainovia").unwrap();
+            zw.finish().unwrap();
+        }
+
+        extract_zip_safely(&zip_path, &out_dir).unwrap();
+        assert_eq!(fs::read_to_string(out_dir.join("sub/hello.txt")).unwrap(), "bainovia");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn extract_zip_safely_rejects_zip_slip() {
+        let base = temp_test_dir("zip_slip");
+        let zip_path = base.join("evil.zip");
+        let out_dir = base.join("out");
+        fs::create_dir_all(&out_dir).unwrap();
+
+        {
+            let f = File::create(&zip_path).unwrap();
+            let mut zw = zip::ZipWriter::new(f);
+            zw.start_file("../escape.txt", SimpleFileOptions::default()).unwrap();
+            zw.write_all(b"bad").unwrap();
+            zw.finish().unwrap();
+        }
+
+        let err = extract_zip_safely(&zip_path, &out_dir).unwrap_err();
+        assert!(err.contains("path traversal"));
+        assert!(!base.join("escape.txt").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn safe_remove_managed_dir_refuses_root_or_outside() {
+        let base = temp_test_dir("uninstall_guard");
+        let games_root = base.join("Games");
+        let outside = base.join("Other");
+        let valid_game = games_root.join("bainovia");
+        fs::create_dir_all(&valid_game).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+
+        assert!(safe_remove_managed_dir(&games_root, &games_root).is_err());
+        assert!(safe_remove_managed_dir(&games_root, &outside).is_err());
+        assert!(outside.exists());
+
+        safe_remove_managed_dir(&games_root, &valid_game).unwrap();
+        assert!(!valid_game.exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+}

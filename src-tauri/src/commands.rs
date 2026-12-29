@@ -455,3 +455,25 @@ fn expand_env_path(input: &str) -> PathBuf {
     }
     PathBuf::from(s)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn collect_save_files_recursive_finds_nested_unity_saves() {
+        let base = std::env::temp_dir().join(format!("bainovia_save_scan_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let nested = base.join("Saves");
+        fs::create_dir_all(&nested).unwrap();
+        fs::write(nested.join("slot1.sav"), br#"{"health":100}"#).unwrap();
+
+        let mut found = Vec::new();
+        collect_save_files_recursive(&base, &base, 0, &mut found);
+
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].name, "Saves/slot1.sav");
+        assert_eq!(found[0].size_bytes, 14);
+        let _ = fs::remove_dir_all(&base);
+    }
+}

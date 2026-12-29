@@ -1,39 +1,39 @@
 import { db } from '../db/database.js';
 
-const CLASSES = ['Werebear', 'Rune Mage', 'Spirit Caller', 'Witch Hunter'];
-const MAX_LIMIT = 100;
-
 export default async function leaderboardRoutes(fastify, opts) {
-  // Public leaderboard: top heroes by score.
-  // Query params: class (heroClass filter), q (hero/player name search),
-  // limit (default 50, max 100), offset (default 0).
+  // Public leaderboard: top heroes by score, with optional class/search/pagination filters.
   fastify.get('/', async (request, reply) => {
-    const { class: heroClass, q, limit, offset } = request.query;
+    const rawClass = request.query?.class ?? request.query?.heroClass;
+    const heroClass = typeof rawClass === 'string' ? rawClass.trim() : '';
+    const q = typeof request.query?.q === 'string' ? request.query.q.trim() : '';
+    const rawLimit = Number(request.query?.limit ?? 100);
+    const rawOffset = Number(request.query?.offset ?? 0);
+    const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 100;
+    const offset = Number.isInteger(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
 
-    const where = [];
+    const conditions = [];
     const params = [];
-    if (heroClass && CLASSES.includes(heroClass)) {
-      where.push('s.hero_class = ?');
+
+    if (heroClass && heroClass.toLowerCase() !== 'all') {
+      conditions.push('s.hero_class = ?');
       params.push(heroClass);
     }
-    if (q && String(q).trim()) {
-      where.push('(s.hero_name LIKE ? OR u.username LIKE ?)');
-      const like = `%${String(q).trim()}%`;
-      params.push(like, like);
+    if (q) {
+      conditions.push('(s.hero_name LIKE ? COLLATE NOCASE OR u.username LIKE ? COLLATE NOCASE)');
+      const pattern = `%${q}%`;
+      params.push(pattern, pattern);
     }
-    const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
-    const lim = Math.min(Math.max(Number(limit) || 50, 1), MAX_LIMIT);
-    const off = Math.max(Number(offset) || 0, 0);
+    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const total = db
       .prepare(`
-        SELECT COUNT(*) AS n
+        SELECT COUNT(*) AS count
         FROM saves s
         JOIN users u ON u.id = s.user_id
-        ${whereSql}
+        ${whereClause}
       `)
-      .get(...params).n;
+      .get(...params).count;
 
     const rows = db
       .prepare(`
@@ -41,12 +41,17 @@ export default async function leaderboardRoutes(fastify, opts) {
                s.hero_class AS heroClass, u.username, s.updated_at AS updatedAt
         FROM saves s
         JOIN users u ON u.id = s.user_id
-        ${whereSql}
+        ${whereClause}
         ORDER BY s.hero_score DESC, s.updated_at DESC
         LIMIT ? OFFSET ?
       `)
-      .all(...params, lim, off);
+      .all(...params, limit, offset);
 
-    return reply.send({ rows, total, limit: lim, offset: off, classes: CLASSES });
+    const classes = db
+      .prepare('SELECT DISTINCT hero_class AS heroClass FROM saves ORDER BY hero_class')
+      .all()
+      .map((r) => r.heroClass);
+
+    return reply.send({ rows, total, limit, offset, classes });
   });
 }

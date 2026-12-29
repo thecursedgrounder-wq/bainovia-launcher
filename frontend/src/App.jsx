@@ -19,6 +19,7 @@ import Leaderboard from './pages/Leaderboard.jsx';
 export default function App() {
   const [snapshot, setSnapshot] = useState(null);
   const [user, setUser] = useState(null);
+  const [apiOnline, setApiOnline] = useState(null);
   const [loading, setLoading] = useState(true);
   const [progressBySlug, setProgressBySlug] = useState({});
   const navigate = useNavigate();
@@ -47,6 +48,10 @@ export default function App() {
       } finally {
         setLoading(false);
       }
+
+      fetch(apiUrl('/api/health'))
+        .then((res) => setApiOnline(res.ok))
+        .catch(() => setApiOnline(false));
 
       fetch(apiUrl('/api/auth/me'), { credentials: 'include' })
         .then((res) => (res.ok ? res.json() : null))
@@ -153,6 +158,7 @@ export default function App() {
                 progressBySlug={progressBySlug}
                 onRefreshSnapshot={loadSnapshot}
                 user={user}
+                apiOnline={apiOnline}
               />
             }
           />

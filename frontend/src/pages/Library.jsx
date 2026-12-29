@@ -19,7 +19,7 @@ import {
   unlinkGame,
 } from '../launcherApi.js';
 
-export default function Library({ snapshot, setSnapshot, progressBySlug, onRefreshSnapshot, user }) {
+export default function Library({ snapshot, setSnapshot, progressBySlug, onRefreshSnapshot, user, apiOnline }) {
   const games = snapshot?.catalog?.games || [];
   const [selectedSlug, setSelectedSlug] = useState(games[0]?.slug || 'bainovia');
   const [genreFilter, setGenreFilter] = useState('All');
@@ -275,7 +275,9 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
           </button>
         ))}
         <span className="catalog-source-tag">
-          {isTauri() ? `Desktop · ${platform}` : 'Web Preview'} · {snapshot?.catalogSource}
+          <span className={`api-dot ${apiOnline === true ? 'online' : apiOnline === false ? 'offline' : ''}`} />
+          {apiOnline === true ? 'Companion API Online' : apiOnline === false ? 'Offline Mode' : 'Checking API…'} ·{' '}
+          {isTauri() ? `Desktop (${platform})` : 'Web Preview'} · {snapshot?.catalogSource}
         </span>
       </div>
 
@@ -428,9 +430,14 @@ export default function Library({ snapshot, setSnapshot, progressBySlug, onRefre
           <div className="card-kicker">LOCAL STATUS</div>
           <div className="saves-header">
             <h3>Installation &amp; Saves</h3>
-            <button className="btn-secondary btn-sm" onClick={handleScanSaves} disabled={!isTauri()}>
-              Scan Saves
-            </button>
+            <div className="form-row" style={{ marginTop: 0 }}>
+              <NavLink to="/dashboard" className="btn-secondary btn-sm link-anchor">
+                Cloud
+              </NavLink>
+              <button className="btn-secondary btn-sm" onClick={handleScanSaves} disabled={!isTauri()}>
+                Scan Saves
+              </button>
+            </div>
           </div>
           <dl className="kv-compact">
             <dt>State</dt>
