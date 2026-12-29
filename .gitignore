@@ -32,3 +32,6 @@ coverage/
 # --- Rust / Tauri build output ---
 src-tauri/target/
 src-tauri/gen/
+
+# --- Local visual iteration scratch ---
+.dream-loop/

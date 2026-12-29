@@ -166,7 +166,15 @@ export default function App() {
             path="/settings"
             element={
               <div className="subpage-wrap">
-                <Settings snapshot={snapshot} setSnapshot={setSnapshot} />
+                <Settings
+                  snapshot={snapshot}
+                  setSnapshot={setSnapshot}
+                  user={user}
+                  onAccountDeleted={() => {
+                    setUser(null);
+                    navigate('/');
+                  }}
+                />
               </div>
             }
           />
