@@ -8,7 +8,7 @@ export const isTauri = () =>
 const WEB_FALLBACK_CATALOG = {
   schemaVersion: 1,
   launcher: {
-    name: 'Bainovia Launcher',
+    name: 'Bainovia Companion',
     publisher: 'Bainovia Studio',
     minLauncherVersion: '0.1.0',
     updatedAt: '2026-12-28T00:00:00Z',

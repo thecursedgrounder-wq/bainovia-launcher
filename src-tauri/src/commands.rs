@@ -331,7 +331,7 @@ pub async fn add_custom_game(
         tagline: "Locally added title".to_string(),
         description: req
             .description
-            .unwrap_or_else(|| "Registered directly in this Bainovia Launcher instance.".to_string()),
+            .unwrap_or_else(|| "Registered directly in this Bainovia Companion instance.".to_string()),
         status: "playable".to_string(),
         genre: req.genre.unwrap_or_else(|| "Custom".to_string()),
         tags: vec!["Local".to_string()],

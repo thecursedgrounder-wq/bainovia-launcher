@@ -1,13 +1,13 @@
 [package]
-name = "bainovia-launcher"
+name = "bainovia-companion"
 version = "0.1.0"
-description = "Multi-game desktop launcher for Bainovia and future Bainovia Studio titles"
+description = "Bainovia Companion desktop app for Bainovia Studio titles"
 authors = ["Bainovia Studio"]
 edition = "2021"
 rust-version = "1.77"
 
 [lib]
-name = "bainovia_launcher_lib"
+name = "bainovia_companion_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

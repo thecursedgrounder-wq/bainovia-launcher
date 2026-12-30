@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "launcher": {
-    "name": "Bainovia Launcher",
+    "name": "Bainovia Companion",
     "publisher": "Bainovia Studio",
     "minLauncherVersion": "0.1.0",
     "updatedAt": "2026-12-28T05:00:00Z"
@@ -69,7 +69,7 @@
       "slug": "bainovia-moba",
       "title": "Bainovia MOBA",
       "subtitle": "Competitive MOBA · Title TBA",
-      "tagline": "Fast, tactical team battles coming to the Bainovia Launcher.",
+      "tagline": "Fast, tactical team battles coming to Bainovia.",
       "description": "Reserved catalog slot for the upcoming MOBA title. When the first playable build is ready, attach a downloadUrl and SHA-256 checksum (or link a local build directly in the launcher) — plus optional launch flags for server region and matchmaking.",
       "status": "coming_soon",
       "genre": "MOBA",

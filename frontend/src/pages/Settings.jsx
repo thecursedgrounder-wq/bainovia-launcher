@@ -110,7 +110,7 @@ export default function Settings({ snapshot, setSnapshot, user, onAccountDeleted
       if (latest && latest !== current) {
         setUpdateMsg(`New version available: ${rel.tag_name} (you have v${current}).`);
       } else {
-        setUpdateMsg(`Bainovia Launcher v${current} is up to date.`);
+        setUpdateMsg(`Bainovia Companion v${current} is up to date.`);
       }
     } catch {
       setUpdateMsg('Could not check GitHub Releases right now.');
@@ -121,7 +121,7 @@ export default function Settings({ snapshot, setSnapshot, user, onAccountDeleted
 
   return (
     <div className="panel settings-panel">
-      <h1>Launcher Settings</h1>
+      <h1>Bainovia Companion Settings</h1>
       <p className="muted">
         Configure where the Rust launcher fetches game manifests, installs builds, and connects to the Bainovia Companion API.
       </p>
@@ -134,7 +134,7 @@ export default function Settings({ snapshot, setSnapshot, user, onAccountDeleted
 
       <div className="form-row" style={{ marginBottom: 16 }}>
         <button className="btn-secondary btn-sm" type="button" onClick={checkLauncherUpdate} disabled={checkingUpdate}>
-          {checkingUpdate ? 'Checking…' : 'Check for Launcher Updates'}
+          {checkingUpdate ? 'Checking…' : 'Check for Bainovia Companion Updates'}
         </button>
         {updateMsg && <span className="muted small">{updateMsg}</span>}
       </div>

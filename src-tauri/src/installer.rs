@@ -59,7 +59,7 @@ pub async fn download_and_install(
     );
 
     let client = reqwest::Client::builder()
-        .user_agent("BainoviaLauncher/0.1.0")
+        .user_agent("BainoviaCompanion/0.1.0")
         .build()
         .map_err(|e| format!("HTTP client error: {e}"))?;
 

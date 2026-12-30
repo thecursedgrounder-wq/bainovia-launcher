@@ -1,4 +1,4 @@
-# Bainovia Launcher & Companion
+# Bainovia Companion
 
 A **Rust (Tauri v2) multi-game desktop launcher** paired with the **Fastify + React + SQLite** Bainovia Companion platform. Designed for **Bainovia** (a werebear action-RPG) and future Bainovia Studio titles via a single data-driven game catalog manifest (`catalog/games.json`).
 

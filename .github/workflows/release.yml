@@ -1,4 +1,4 @@
-name: Release Launcher
+name: Release Bainovia Companion
 
 on:
   push:
@@ -54,7 +54,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
-          releaseName: 'Bainovia Launcher ${{ github.ref_name }}'
+          releaseName: 'Bainovia Companion ${{ github.ref_name }}'
           releaseDraft: true
           prerelease: false
           args: --target ${{ matrix.target }}

@@ -32,5 +32,5 @@ pub fn run() {
             commands::read_save_file,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Bainovia Launcher");
+        .expect("error while running Bainovia Companion");
 }

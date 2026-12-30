@@ -80,7 +80,7 @@ export default function App() {
   };
 
   if (loading) {
-    return <div className="app-loading">Loading Bainovia Launcher&hellip;</div>;
+    return <div className="app-loading">Loading Bainovia Companion&hellip;</div>;
   }
 
   const runningCount = Object.keys(snapshot?.running || {}).length;
@@ -88,7 +88,7 @@ export default function App() {
   return (
     <div className="riot-shell">
       <aside className="icon-rail" aria-label="Primary Navigation">
-        <NavLink to="/" end className="rail-emblem" title="Bainovia Launcher">
+        <NavLink to="/" end className="rail-emblem" title="Bainovia Companion">
           B
         </NavLink>
 

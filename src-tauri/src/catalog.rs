@@ -43,7 +43,7 @@ pub fn is_allowed_remote_url(url: &str) -> bool {
 pub async fn fetch_catalog(settings: &LauncherSettings) -> (GameCatalog, String) {
     let client = match reqwest::Client::builder()
         .timeout(Duration::from_secs(8))
-        .user_agent("BainoviaLauncher/0.1.0")
+        .user_agent("BainoviaCompanion/0.1.0")
         .build()
     {
         Ok(c) => c,

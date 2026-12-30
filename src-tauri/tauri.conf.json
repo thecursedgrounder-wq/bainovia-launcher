@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Bainovia Launcher",
+  "productName": "Bainovia Companion",
   "version": "0.1.0",
   "identifier": "com.bainoviastudio.launcher",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Bainovia Launcher",
+        "title": "Bainovia Companion",
         "width": 1200,
         "height": 760,
         "minWidth": 940,

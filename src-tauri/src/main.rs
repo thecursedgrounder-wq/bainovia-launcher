@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    bainovia_launcher_lib::run();
+    bainovia_companion_lib::run();
 }
